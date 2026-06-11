@@ -6,6 +6,10 @@ description: End-to-end workflow for creating a clean, reviewed pull request fro
 tags: [git, github, pull-request, code-review, workflow]
 generated_by: skill-factory
 generated_at: 2026-03-17
+license: MIT
+metadata:
+  hermes:
+    tags: [git-pr-workflow]
 ---
 
 # Git PR Workflow

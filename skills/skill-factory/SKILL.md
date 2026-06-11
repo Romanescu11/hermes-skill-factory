@@ -5,6 +5,10 @@ author: community
 category: meta
 description: A meta-skill that silently watches your workflows and automatically generates reusable Hermes skills from them.
 tags: [meta, automation, skills, learning, productivity]
+license: MIT
+metadata:
+  hermes:
+    tags: [skill-factory]
 ---
 
 # Skill Factory
