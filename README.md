@@ -173,6 +173,7 @@ See [docs/how-it-works.md](docs/how-it-works.md) for a full breakdown.
 The `examples/generated/` directory contains real example outputs from Skill Factory:
 
 - [`git-pr-workflow`](examples/generated/git-pr-workflow/SKILL.md) — End-to-end PR creation workflow
+- [`hermes-tweet`](examples/generated/hermes-tweet/SKILL.md) — Hermes Tweet X/Twitter workflow skill with action gates and endpoint discovery
 
 ---
 
