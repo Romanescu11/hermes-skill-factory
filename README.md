@@ -3,7 +3,7 @@
 > **The meta-skill that creates skills.**
 > Your AI watches your workflows and turns them into reusable Hermes skills — automatically.
 
-Built for [Nous Research's Hermes Agent](https://github.com/NousResearch/hermes-agent) (v2026.3+).
+Built for [Nous Research's Hermes Agent](https://github.com/NousResearch/hermes-agent) (v2026.7.20+).
 
 ---
 
@@ -28,20 +28,20 @@ What it captures:
   2. Upgrade pip and install dependencies
   3. Run pytest to verify environment
 
-Generate: [A] SKILL.md  [B] plugin.py  [C] Both  [D] Skip
+Generate: [A] SKILL.md  [B] Plugin package  [C] Both  [D] Skip
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-Say **C** and it writes both files immediately:
+Say **C** and it writes both outputs immediately:
 
 - `~/.hermes/skills/<category>/<name>/SKILL.md` — AI instructions for the workflow
-- `~/.hermes/plugins/<name>.py` — A slash command that triggers it directly
+- `~/.hermes/plugins/<name>/` — A plugin package with a slash command
 
 ---
 
 ## Installation
 
-**Requirements:** Hermes Agent v2026.3+
+**Requirements:** Hermes Agent v2026.7.20+
 
 ```bash
 git clone https://github.com/your-username/hermes-skill-factory
@@ -57,12 +57,14 @@ mkdir -p ~/.hermes/skills/meta/skill-factory
 cp skills/skill-factory/SKILL.md ~/.hermes/skills/meta/skill-factory/
 
 # Install the plugin
-cp plugins/skill_factory.py ~/.hermes/plugins/
+mkdir -p ~/.hermes/plugins/skill-factory
+cp plugins/skill-factory/{__init__.py,plugin.yaml} ~/.hermes/plugins/skill-factory/
 ```
 
 Then activate:
 
 ```bash
+hermes plugins enable skill-factory
 hermes skills reload
 hermes skills enable skill-factory
 ```
@@ -118,18 +120,30 @@ tags: [python, venv, testing]
 ...
 ```
 
-### plugin.py
+### Plugin package
 
 A scaffolded Hermes plugin with a slash command:
 
+```text
+python-env-setup/
+├── plugin.yaml
+└── __init__.py
+```
+
 ```python
-def register(hermes):
-    @hermes.command(name="python-env-setup", ...)
-    async def run_skill(ctx, args=""):
-        # Step 1: Create venv
-        # Step 2: Install deps
-        # Step 3: Run tests
-        ...
+def _handle(raw_args: str) -> str:
+    # Step 1: Create venv
+    # Step 2: Install deps
+    # Step 3: Run tests
+    return "Running Python Env Setup workflow..."
+
+
+def register(ctx):
+    ctx.register_command(
+        "python-env-setup",
+        handler=_handle,
+        description="Reproducible Python project setup",
+    )
 ```
 
 ---
@@ -142,14 +156,23 @@ hermes-skill-factory/
 │   └── skill-factory/
 │       └── SKILL.md          # The meta-skill (core AI instructions)
 ├── plugins/
-│   └── skill_factory.py      # Plugin: /skill-factory commands
+│   └── skill-factory/
+│       ├── __init__.py       # Plugin: /skill-factory command
+│       └── plugin.yaml       # Hermes discovery manifest
 ├── templates/
 │   ├── SKILL_TEMPLATE.md     # Template for generated skills
-│   └── PLUGIN_TEMPLATE.py    # Template for generated plugins
+│   └── PLUGIN_TEMPLATE/      # Template for generated plugin packages
+│       ├── __init__.py
+│       └── plugin.yaml
 ├── examples/
 │   └── generated/
-│       └── git-pr-workflow/  # Example of a Skill Factory output
+│       ├── git-pr-workflow/  # Example of a Skill Factory output
 │           └── SKILL.md
+│       └── hermes-tweet/
+│           ├── SKILL.md
+│           ├── skill-card.md
+│           └── references/
+│               └── endpoint-contract.md
 ├── docs/
 │   └── how-it-works.md       # Architecture deep-dive
 └── install.sh                # One-command installer
@@ -163,7 +186,7 @@ See [docs/how-it-works.md](docs/how-it-works.md) for a full breakdown.
 
 **TL;DR:**
 1. `SKILL.md` teaches the Hermes AI *how* to observe, detect, and propose skills
-2. `skill_factory.py` provides the `/skill-factory` commands and file generation
+2. The `skill-factory` plugin provides `/skill-factory` and file generation
 3. You work normally — Skill Factory watches silently and proposes at the right moment
 
 ---
