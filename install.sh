@@ -8,6 +8,7 @@ set -euo pipefail
 HERMES_DIR="${HERMES_DIR:-$HOME/.hermes}"
 SKILLS_DIR="$HERMES_DIR/skills"
 PLUGINS_DIR="$HERMES_DIR/plugins"
+REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -37,7 +38,7 @@ if [ -f "$SKILL_DEST/SKILL.md" ]; then
   warn "SKILL.md already exists at $SKILL_DEST/SKILL.md — overwriting."
 fi
 
-cp skills/skill-factory/SKILL.md "$SKILL_DEST/SKILL.md"
+cp "$REPO_DIR/skills/skill-factory/SKILL.md" "$SKILL_DEST/SKILL.md"
 info "Installed: $SKILL_DEST/SKILL.md"
 
 # ------------------------------------------------------------------
@@ -46,12 +47,16 @@ info "Installed: $SKILL_DEST/SKILL.md"
 
 mkdir -p "$PLUGINS_DIR"
 
+PLUGIN_DEST="$PLUGINS_DIR/skill-factory"
+mkdir -p "$PLUGIN_DEST"
+
 if [ -f "$PLUGINS_DIR/skill_factory.py" ]; then
-  warn "plugin already exists at $PLUGINS_DIR/skill_factory.py — overwriting."
+  warn "Legacy plugin found at $PLUGINS_DIR/skill_factory.py; Hermes ignores loose plugin files."
 fi
 
-cp plugins/skill_factory.py "$PLUGINS_DIR/skill_factory.py"
-info "Installed: $PLUGINS_DIR/skill_factory.py"
+cp "$REPO_DIR/plugins/skill-factory/__init__.py" "$PLUGIN_DEST/__init__.py"
+cp "$REPO_DIR/plugins/skill-factory/plugin.yaml" "$PLUGIN_DEST/plugin.yaml"
+info "Installed: $PLUGIN_DEST/"
 
 # ------------------------------------------------------------------
 # Done
@@ -61,11 +66,11 @@ echo ""
 info "✅ Skill Factory installed successfully!"
 echo ""
 echo "  Skills dir:  $SKILL_DEST/"
-echo "  Plugin:      $PLUGINS_DIR/skill_factory.py"
+echo "  Plugin:      $PLUGIN_DEST/"
 echo ""
 echo "  Next steps:"
-echo "    1. Restart Hermes or run: hermes skills reload"
+echo "    1. Enable the plugin:     hermes plugins enable skill-factory"
 echo "    2. Activate the skill:    hermes skills enable skill-factory"
-echo "    3. Start a session and let Skill Factory watch"
-echo "    4. Run: /skill-factory propose   — to surface detected skills"
+echo "    3. Restart Hermes or run: /reload"
+echo "    4. Run: /skill-factory propose"
 echo ""

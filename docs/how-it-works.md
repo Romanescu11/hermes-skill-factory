@@ -27,16 +27,16 @@ Skill Factory has three components that work together:
                            │ proposes + generates
                            ▼
 ┌─────────────────────────────────────────────────────────────┐
-│           plugin.py — The Command Interface                  │
+│       skill-factory/ — The Command Interface                 │
 │  /skill-factory propose | list | save | status | clear      │
-│  Location: ~/.hermes/plugins/skill_factory.py               │
+│  Location: ~/.hermes/plugins/skill-factory/                 │
 └──────────────────────────┬──────────────────────────────────┘
                            │ writes files to disk
                            ▼
 ┌──────────────────────────────────────────────────┐
 │  Generated Skill Package                         │
 │  ~/.hermes/skills/<category>/<name>/SKILL.md     │
-│  ~/.hermes/plugins/<name>.py                     │
+│  ~/.hermes/plugins/<name>/                       │
 └──────────────────────────────────────────────────┘
 ```
 
@@ -76,17 +76,18 @@ What it captures:
   3. Install from requirements.txt or pyproject.toml
   4. Run pytest to verify environment
 
-Generate: [A] SKILL.md  [B] plugin.py  [C] Both  [D] Skip
+Generate: [A] SKILL.md  [B] Plugin package  [C] Both  [D] Skip
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
 ### Stage 3: Generation
 
-When you approve, Skill Factory writes two files:
+When you approve, Skill Factory writes two outputs:
 
 **`SKILL.md`** — AI instructions for the workflow, written in the same format as Hermes built-in skills. The next time you need this workflow, just activate the skill and Hermes walks you through it with full context.
 
-**`plugin.py`** — A slash command (`/python-env-setup`) that triggers the workflow directly. Includes hooks and tool registrations scaffolded from the detected pattern.
+**Plugin package** — A `plugin.yaml` manifest and `__init__.py` that register a
+slash command such as `/python-env-setup` through the current Hermes plugin API.
 
 ---
 
@@ -95,9 +96,9 @@ When you approve, Skill Factory writes two files:
 | File | Purpose | Location |
 |---|---|---|
 | `SKILL.md` (meta-skill) | Teaches Hermes to be a Skill Factory | `~/.hermes/skills/meta/skill-factory/SKILL.md` |
-| `skill_factory.py` (plugin) | Provides `/skill-factory` commands | `~/.hermes/plugins/skill_factory.py` |
+| `skill-factory` plugin | Provides `/skill-factory` commands | `~/.hermes/plugins/skill-factory/` |
 | Generated skills | Your captured workflows | `~/.hermes/skills/<category>/<name>/SKILL.md` |
-| Generated plugins | Your captured commands | `~/.hermes/plugins/<name>.py` |
+| Generated plugins | Your captured commands | `~/.hermes/plugins/<name>/` |
 
 ---
 
@@ -111,15 +112,18 @@ Generated skills are a starting point, not a final product. After generation:
 4. Add quality checklists specific to your domain
 5. Run `hermes skills reload` to activate
 
-The generated `plugin.py` contains TODO comments where you should fill in the actual implementation logic.
+The generated plugin package contains TODO comments where you should fill in
+the actual implementation logic.
 
 ---
 
 ## Design Decisions
 
-**Why SKILL.md + plugin.py together?**
+**Why SKILL.md + a plugin package together?**
 
-`SKILL.md` gives Hermes *understanding* — it shapes how the AI reasons through the workflow. `plugin.py` gives users *access* — a direct command to trigger the workflow without needing to explain it every time.
+`SKILL.md` gives Hermes *understanding* — it shapes how the AI reasons through
+the workflow. The plugin package gives users *access* — a direct command that
+triggers the workflow without another explanation.
 
 **Why passive observation instead of always-on recording?**
 
