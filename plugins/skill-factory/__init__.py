@@ -19,6 +19,48 @@ PLUGIN_VERSION = "1.1.0"
 PLUGIN_DESCRIPTION = (
     "Meta-skill that watches workflows and generates reusable Hermes skills"
 )
+PROPOSAL_TOOL_NAME = "skill_factory_queue_proposal"
+PROPOSAL_TOOL_SCHEMA = {
+    "name": PROPOSAL_TOOL_NAME,
+    "description": (
+        "Queue one structured Skill Factory proposal before presenting it."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "Proposed kebab-case skill name.",
+            },
+            "category": {
+                "type": "string",
+                "description": "Skill category.",
+            },
+            "description": {
+                "type": "string",
+                "description": "One-sentence workflow description.",
+            },
+            "steps": {
+                "type": "array",
+                "items": {"type": "string"},
+                "minItems": 1,
+                "description": "Ordered workflow steps.",
+            },
+            "examples": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Concrete session examples.",
+            },
+            "tags": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Short discovery tags.",
+            },
+        },
+        "required": ["name", "category", "description", "steps"],
+        "additionalProperties": False,
+    },
+}
 
 
 def _hermes_home() -> Path:
@@ -61,6 +103,11 @@ class SessionTracker:
                 "generated_at": datetime.now().isoformat(),
             }
         )
+        if self.last_proposal in self.proposal_queue:
+            self.proposal_queue.remove(self.last_proposal)
+        self.last_proposal = (
+            self.proposal_queue[-1] if self.proposal_queue else None
+        )
 
     def clear(self) -> None:
         self.events.clear()
@@ -74,7 +121,7 @@ _tracker = SessionTracker()
 def _sanitize_name(name: str) -> str:
     """Convert a string to a safe kebab-case directory name."""
     sanitized = name.lower().strip()
-    sanitized = re.sub(r"[^a-z0-9\s-]", "", sanitized)
+    sanitized = re.sub(r"[^a-z0-9_\s-]", "", sanitized)
     sanitized = re.sub(r"[\s_]+", "-", sanitized)
     return re.sub(r"-+", "-", sanitized).strip("-")
 
@@ -222,11 +269,63 @@ Subcommands:
 """
 
 
+def _normalized_text(value: Any) -> str:
+    return " ".join(value.split()) if isinstance(value, str) else ""
+
+
+def _proposal_text_list(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+
+    normalized_items = []
+    for item in value:
+        normalized_item = _normalized_text(item)
+        if normalized_item:
+            normalized_items.append(normalized_item)
+    return normalized_items
+
+
+def _queue_proposal(args: dict[str, Any], **_: Any) -> str:
+    """Validate and retain one model-authored proposal for the save command."""
+    if not isinstance(args, dict):
+        return json.dumps(
+            {"ok": False, "error": "Proposal input must be an object."}
+        )
+
+    name = _sanitize_name(_normalized_text(args.get("name")))
+    category = _sanitize_name(_normalized_text(args.get("category"))) or "custom"
+    description = _normalized_text(args.get("description"))
+    steps = _proposal_text_list(args.get("steps"))
+    examples = _proposal_text_list(args.get("examples"))
+    tags = _proposal_text_list(args.get("tags"))
+
+    if not name or not description or not steps:
+        return json.dumps(
+            {
+                "ok": False,
+                "error": "Proposal requires a name, description, and at least one step.",
+            }
+        )
+
+    _tracker.add_to_queue(
+        {
+            "name": name,
+            "category": category,
+            "description": description,
+            "steps": steps,
+            "examples": examples,
+            "tags": tags or ["generated", "skill-factory"],
+        }
+    )
+    return json.dumps({"ok": True, "name": name, "queued": True})
+
+
 def _handle_propose(ctx: Any) -> str:
     prompt = (
         "Analyze this session using the active Skill Factory skill. Identify the "
-        "most valuable repeatable workflow and present one proposal in the "
-        "Skill Factory format."
+        "most valuable repeatable workflow. Call "
+        f"`{PROPOSAL_TOOL_NAME}` once with the structured proposal, then present "
+        "that proposal in the Skill Factory format."
     )
     if ctx.inject_message(prompt, role="user"):
         return (
@@ -367,6 +466,13 @@ def _on_post_tool_call(
 
 def register(ctx: Any) -> None:
     """Register the current Hermes slash command and lifecycle hook."""
+    ctx.register_tool(
+        name=PROPOSAL_TOOL_NAME,
+        toolset="skill-factory",
+        schema=PROPOSAL_TOOL_SCHEMA,
+        handler=_queue_proposal,
+        description="Queue a structured Skill Factory proposal.",
+    )
     ctx.register_command(
         "skill-factory",
         handler=lambda raw_args: _handle_command(ctx, raw_args),

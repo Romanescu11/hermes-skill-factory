@@ -3,3 +3,5 @@ version: "1.1.0"
 description: Meta-skill that watches workflows and generates reusable Hermes skills
 provides_hooks:
   - post_tool_call
+provides_tools:
+  - skill_factory_queue_proposal

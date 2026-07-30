@@ -258,7 +258,7 @@ Generated plugin packages MUST:
 
 | Command | Description |
 |---|---|
-| `/skill-factory propose` | Analyze current session and propose the top detected skill now |
+| `/skill-factory propose` | Analyze, queue, and propose the top detected skill now |
 | `/skill-factory list` | Show all skills generated in this session |
 | `/skill-factory status` | Show what patterns are currently being tracked |
 | `/skill-factory queue` | Show all detected patterns queued for proposal |

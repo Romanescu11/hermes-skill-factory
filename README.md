@@ -77,7 +77,7 @@ Once installed, Skill Factory runs in the background during every session.
 
 | Command | What it does |
 |---|---|
-| `/skill-factory propose` | Analyze the session and propose the top detected skill now |
+| `/skill-factory propose` | Analyze, queue, and propose the top detected skill now |
 | `/skill-factory list` | List all skills generated this session |
 | `/skill-factory status` | Show how many patterns are being tracked |
 | `/skill-factory queue` | Show all detected patterns queued for proposal |

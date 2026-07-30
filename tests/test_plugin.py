@@ -28,6 +28,7 @@ class FakeContext:
         self.commands: dict[str, dict[str, Any]] = {}
         self.hooks: dict[str, Callable[..., Any]] = {}
         self.injected: list[tuple[str, str]] = []
+        self.tools: dict[str, dict[str, Any]] = {}
 
     def register_command(
         self,
@@ -44,6 +45,21 @@ class FakeContext:
 
     def register_hook(self, name: str, handler: Callable[..., Any]) -> None:
         self.hooks[name] = handler
+
+    def register_tool(
+        self,
+        name: str,
+        toolset: str,
+        schema: dict[str, Any],
+        handler: Callable[..., str],
+        description: str = "",
+    ) -> None:
+        self.tools[name] = {
+            "toolset": toolset,
+            "schema": schema,
+            "handler": handler,
+            "description": description,
+        }
 
     def inject_message(self, content: str, role: str = "user") -> bool:
         self.injected.append((content, role))
@@ -62,6 +78,7 @@ class SkillFactoryPluginTest(unittest.TestCase):
 
         self.assertEqual(set(context.commands), {"skill-factory"})
         self.assertEqual(set(context.hooks), {"post_tool_call"})
+        self.assertEqual(set(context.tools), {self.plugin.PROPOSAL_TOOL_NAME})
 
         context.hooks["post_tool_call"](
             tool_name="terminal",
@@ -81,6 +98,7 @@ class SkillFactoryPluginTest(unittest.TestCase):
         self.assertIn("queued", result)
         self.assertEqual(len(context.injected), 1)
         self.assertEqual(context.injected[0][1], "user")
+        self.assertIn(self.plugin.PROPOSAL_TOOL_NAME, context.injected[0][0])
 
     def test_generated_plugin_is_discoverable_package(self) -> None:
         context = FakeContext()
@@ -90,8 +108,9 @@ class SkillFactoryPluginTest(unittest.TestCase):
             hermes_home = Path(temporary_directory)
             self.plugin.SKILLS_DIR = hermes_home / "skills"
             self.plugin.PLUGINS_DIR = hermes_home / "plugins"
-            self.plugin._tracker.add_to_queue(
+            queued = context.tools[self.plugin.PROPOSAL_TOOL_NAME]["handler"](
                 {
+                    "name": "Test Workflow",
                     "category": "../../software development",
                     "description": "Run a repeatable test workflow.",
                     "steps": ["Run tests", "Inspect failures"],
@@ -101,7 +120,7 @@ class SkillFactoryPluginTest(unittest.TestCase):
             )
 
             result = context.commands["skill-factory"]["handler"](
-                "save Test Workflow"
+                "save Test_Workflow"
             )
 
             plugin_directory = hermes_home / "plugins" / "test-workflow"
@@ -113,10 +132,25 @@ class SkillFactoryPluginTest(unittest.TestCase):
             self.assertNotIn("@hermes.command", init_path.read_text(encoding="utf-8"))
             compile(init_path.read_text(encoding="utf-8"), str(init_path), "exec")
             self.assertIn("name: test-workflow", manifest_path.read_text(encoding="utf-8"))
+            self.assertIn('"queued": true', queued)
             self.assertIn("saved", result)
+            self.assertEqual(self.plugin._tracker.proposal_queue, [])
+            self.assertIsNone(self.plugin._tracker.last_proposal)
             self.assertTrue(
                 (hermes_home / "skills" / "software-development" / "test-workflow" / "SKILL.md").is_file()
             )
+
+    def test_rejects_incomplete_proposal(self) -> None:
+        context = FakeContext()
+        self.plugin.register(context)
+
+        result = context.tools[self.plugin.PROPOSAL_TOOL_NAME]["handler"](
+            {"name": "Missing Steps", "description": "Incomplete proposal."}
+        )
+
+        self.assertIn('"ok": false', result)
+        self.assertEqual(self.plugin._tracker.proposal_queue, [])
+        self.assertIsNone(self.plugin._tracker.last_proposal)
 
     def test_installer_copies_plugin_package_from_any_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
